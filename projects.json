@@ -34,6 +34,22 @@
         "GeometricGaussianLHL"
       ],
       "note": "The board shows the GeometricGaussianLHL library. The SIS-to-kSIS library is not drawn yet: VisualProof 0.11.2 cannot read its «SIS-to-kSIS» module names."
+    },
+    {
+      "slug": "shortest-vector-lip",
+      "title": "Lattice isomorphism in single-exponential time",
+      "description": "Lean 4 certificate for the manuscript “Lattice Isomorphism in Single-Exponential Time via the Geometry of Shortest Vectors”: Theorem 1 on the word RAM of cslib-frontier, one fixed program that decides whether two positive definite Gram matrices are isometric and outputs an isometry and generators of the automorphism group, within 2^O(n) · poly(b) instructions.",
+      "repo": "etairi/shortest-vector-lip",
+      "public": false,
+      "branch": "main",
+      "deploy": "shortest-vector-lip",
+      "highlight": [
+        "ShortestVectorLIP.compactLatticeIsomorphismTheorem_of_citedResults"
+      ],
+      "roots": [
+        "ShortestVectorLIP"
+      ],
+      "note": "Proved relative to the results the paper cites (CitedResults): five structural theorems on finite groups, namely [GK00] (two-generation of finite simple groups), Schreier’s conjecture, the Feit–Thompson theorem, [Rob24, Thm 1.2(i)] and [Col07, Thm A]. Every cited algorithm is implemented on the word RAM, and [HM16] is proved for solvable groups. The optional CFSG build (library ShortestVectorLIPWithCFSG, not shown on this board) proves all five from AxiomMath’s Lean proof of the classification of finite simple groups and states Theorem 1 with no hypothesis (compactLatticeIsomorphismTheorem_holds)."
     }
   ]
 }
