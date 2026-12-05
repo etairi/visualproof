@@ -5,7 +5,8 @@ Runs on the build host, where a VisualProof server follows each project's branch
 new commit in a clone of its own (~/vp/cache/visualproof/deploy/<repo>-<hash>/clone/<repo>). For each
 project of projects.json whose clone holds a new commit that is fully built, it exports the board
 (`visualproof export`, a self-contained HTML file) and draws two previews of it (`visualproof
-artwork`, light and dark), lighting what the project's highlight theorem rests on. It then writes the
+artwork`, light and dark), lighting what the project's highlight theorem rests on. A board is also
+exported again when the project's `roots` or the installed VisualProof change. It then writes the
 landing page and force-pushes the whole site as one commit to gh-pages, so that the repository does
 not grow with every board. A commit whose build failed or is still running is not published: the
 previous board stays.
@@ -66,9 +67,16 @@ def head(clone: str) -> str:
     return run(["git", "rev-parse", "HEAD"], cwd=clone).stdout.strip()
 
 
-def fully_built(clone: str) -> bool:
-    """Every default target of the checked-out commit is built and up to date."""
-    return run(["lake", "build", "--no-build"], cwd=clone, check=False).returncode == 0
+def fully_built(clone: str, project: dict) -> bool:
+    """What the board reads is built and up to date at the checked-out commit: the project's `roots`,
+    which are all that its server builds, or else every default target."""
+    return run(["lake", "build", "--no-build", *project.get("roots", [])], cwd=clone,
+               check=False).returncode == 0
+
+
+def visualproof_version() -> str:
+    with open(os.path.join(VP, "npm", "node_modules", "visualproof", "package.json")) as f:
+        return json.load(f)["version"]
 
 
 def load_meta(slug: str) -> dict:
@@ -95,7 +103,7 @@ def export(project: dict, clone: str, sha: str) -> bool:
     run([VISUALPROOF, "export", clone, "-o", tmp, "--label", label, "--site", site_dir,
          "--jobs", "4", *root_args(project)])
     # The server may have moved on to a newer commit meanwhile: publish only a consistent export.
-    if head(clone) != sha or not fully_built(clone):
+    if head(clone) != sha or not fully_built(clone, project):
         os.remove(tmp)
         log(f"{slug}: {sha[:7]} changed during the export; trying again next time")
         return False
@@ -109,6 +117,8 @@ def export(project: dict, clone: str, sha: str) -> bool:
         "exported": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "lean": toolchain.split(":")[-1],
         "size": os.path.getsize(board),
+        "roots": project.get("roots", []),
+        "visualproof": visualproof_version(),
     }
     save_meta(slug, meta)
     log(f"{slug}: exported {sha[:7]} ({meta['size'] / 1e6:.1f} MB)")
@@ -408,8 +418,9 @@ def main() -> int:
             continue
         sha = head(clone)
         meta = load_meta(p["slug"])
-        if meta.get("sha") != sha:
-            if not fully_built(clone):
+        exported_as = (meta.get("sha"), meta.get("roots", []), meta.get("visualproof"))
+        if exported_as != (sha, p.get("roots", []), visualproof_version()):
+            if not fully_built(clone, p):
                 log(f"{p['slug']}: {sha[:7]} is not fully built yet")
                 continue
             try:

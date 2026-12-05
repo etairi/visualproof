@@ -13,7 +13,9 @@ and builds every new commit in a clone of its own. Every 10 minutes a systemd ti
 
 1. exports the board of each project whose clone holds a new, fully built commit
    (`visualproof export`, a self-contained HTML file; a commit whose build failed or is still
-   running is skipped, so the previous board stays up);
+   running is skipped, so the previous board stays up). Fully built means that what the board
+   reads is built: the project's `roots`, or else every default target. A board is also exported
+   again when its `roots` or the installed VisualProof change;
    - it also draws two previews of the board with `visualproof artwork`: the light board style,
      and the dark "stars" style for visitors in dark mode;
    - each preview lights what the first of the project's `highlight` theorems that the build has
@@ -37,7 +39,10 @@ live review that a VisualProof server offers.
    - `highlight`: full names of theorems, in order of preference, whose trusted base the preview
      lights;
    - `deploy`: the repository's name. The server's clone is found under
-     `~/vp/cache/visualproof/deploy/<deploy>-*/`.
+     `~/vp/cache/visualproof/deploy/<deploy>-*/`;
+   - `roots` (optional): the libraries or modules the board reads, the same as the server's
+     `--root` options; without it, the default targets;
+   - `note` (optional): a sentence shown on the card.
 3. Push to `main`. The next run publishes the project.
 
 ## Domain
