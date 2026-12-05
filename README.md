@@ -70,3 +70,13 @@ and peak memory.
     `key = sha256(lean-toolchain ‖ lake-manifest.json ‖ SpherePacking.lean ‖ MetricCodes.lean)[:16]`.
   - When a key changes, build those modules on a machine with enough memory, pack the files listed
     in the release notes from `.lake/build`, and upload them under the new key.
+
+## License
+
+The code of this repository is under the MIT license (`LICENSE`). The site it publishes also holds
+work under other terms:
+
+- the boards: exports of the projects in `projects.json`, whose sources keep their own licenses,
+  each with VisualProof's viewer inside (Apache 2.0);
+- KaTeX's stylesheet and fonts (MIT), and the fonts Jost and Source Sans 3 (SIL Open Font License
+  1.1), each with its license file under `assets/`.
