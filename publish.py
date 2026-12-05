@@ -5,11 +5,11 @@ Runs on the build host, where a VisualProof server follows each project's branch
 new commit in a clone of its own (~/vp/cache/visualproof/deploy/<repo>-<hash>/clone/<repo>). For each
 project of projects.json whose clone holds a new commit that is fully built, it exports the board
 (`visualproof export`, a self-contained HTML file) and draws two previews of it (`visualproof
-artwork`, light and dark), lighting what the project's highlight theorem rests on. A board is also
-exported again when the project's `roots` or the installed VisualProof change. It then writes the
-landing page and force-pushes the whole site as one commit to gh-pages, so that the repository does
-not grow with every board. A commit whose build failed or is still running is not published: the
-previous board stays.
+artwork`, light and dark), lighting what the project's highlight theorem rests on; the board opens
+lit the same way. A board is also exported again when the project's `roots` or the installed
+VisualProof change. It then writes the landing page and force-pushes the whole site as one commit
+to gh-pages, so that the repository does not grow with every board. A commit whose build failed or
+is still running is not published: the previous board stays.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 
 HOME = os.path.expanduser("~")
 VP = os.path.join(HOME, "vp")
@@ -170,6 +171,51 @@ def draw_previews(project: dict, clone: str, meta: dict) -> None:
                 log(f"{slug}: no {look} preview with {name}: {(r.stderr or r.stdout).strip()[-200:]}")
     save_meta(slug, meta)
     log(f"{slug}: previews {meta['previews']} (highlight {meta.get('highlight')})")
+
+
+# What a board opens on. The page `visualproof export` writes opens on the plain graph, unless its
+# address names a place (`#…`, as the page's own links do). So the published page gets one script,
+# ahead of VisualProof's code, that gives an address naming no place the place the preview shows:
+# the whole board, with what the highlight theorem rests on lit. The selection is
+# `tcb(decl(…))` rather than `tcb(…)`, which would also zoom in to the theorem.
+OPENS_ON = (b"\n<script data-opens-on>", b"</script>")
+
+
+def query_name(name: str) -> str:
+    """A name as VisualProof's query language writes it (web/src/query.ts, `arg`)."""
+    plain = re.fullmatch(r'[^\s(),"]+', name) and name != "selection"
+    return name if plain else json.dumps(name, ensure_ascii=False)
+
+
+def open_on(slug: str, name: str | None) -> None:
+    """Make the published board open on what `name` rests on, or on the plain graph (None)."""
+    path = os.path.join(STATE, slug, "index.html")
+    with open(path, "rb") as f:
+        page = f.read()
+    start = page.find(OPENS_ON[0])
+    if start >= 0:
+        page = page[:start] + page[page.index(OPENS_ON[1], start) + len(OPENS_ON[1]):]
+    if name:
+        place = json.dumps("#" + urllib.parse.urlencode(
+            {"v": "project", "mode": "tcb", "sel": f"tcb(decl({query_name(name)}))"}))
+        script = "\n".join([
+            OPENS_ON[0].decode(),
+            "  // added by publish.py (github.com/etairi/visualproof) to the page that",
+            "  // `visualproof export` wrote: an address that names no place opens on what",
+            "  // the highlight theorem rests on",
+            f"  if (!location.hash) history.replaceState(history.state, \"\", {place});",
+            OPENS_ON[1].decode()])
+        head = (re.search(rb"<meta charset=[^>]*>", page[:4096], re.I)
+                or re.search(rb"<head[^>]*>", page[:4096], re.I))
+        if head is None:
+            log(f"{slug}: no <head> in the board, which opens on the plain graph")
+        else:
+            page = page[:head.end()] + script.encode() + page[head.end():]
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(page)
+    os.replace(tmp, path)
+    log(f"{slug}: the board opens on {f'what {name} rests on' if name else 'the plain graph'}")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -492,6 +538,12 @@ def main() -> int:
         if meta and (not meta.get("previews") or meta.get("highlight_candidates") != wanted):
             meta["highlight_candidates"] = wanted
             draw_previews(p, clone, meta)
+            changed = True
+        # what the board opens on: after an export, or when the highlight changed
+        if meta and meta.get("opens_on") != meta.get("highlight"):
+            open_on(p["slug"], meta.get("highlight"))
+            meta["opens_on"] = meta.get("highlight")
+            save_meta(p["slug"], meta)
             changed = True
     metas = {p["slug"]: load_meta(p["slug"]) for p in config["projects"]}
     # Publish when a board changed, or when the page itself (projects.json, this script) changed.

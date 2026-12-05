@@ -20,6 +20,10 @@ and builds every new commit in a clone of its own. Every 10 minutes a systemd ti
      and the dark "stars" style for visitors in dark mode;
    - each preview lights what the first of the project's `highlight` theorems that the build has
      rests on;
+   - the board opens lit the same way. An exported board opens on the plain graph unless its
+     address names a place (`#…`), so `publish.py` adds one script to the page, ahead of
+     VisualProof's code, that gives an address naming none the selection `tcb(decl(<theorem>))`:
+     the whole board, with what the theorem rests on lit. A link to a place still opens there;
 2. writes the landing page from `projects.json`, typesetting the math in it with KaTeX
    (`npm install --prefix ~/vp/katex katex` on the build host): the page carries the typeset HTML
    and MathML, and serves KaTeX's stylesheet and fonts itself, with no script;
@@ -43,7 +47,7 @@ live review that a VisualProof server offers.
      doubles the backslash); `\\$` is a dollar sign;
    - `repo`, `public`, `branch`;
    - `highlight`: full names of theorems, in order of preference, whose trusted base the preview
-     lights;
+     lights, and the board when it opens;
    - `deploy`: the repository's name. The server's clone is found under
      `~/vp/cache/visualproof/deploy/<deploy>-*/`;
    - `roots` (optional): the libraries or modules the board reads, the same as the server's
