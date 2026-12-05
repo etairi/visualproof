@@ -19,6 +19,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,7 @@ VISUALPROOF = os.path.join(VP, "npm", "node_modules", ".bin", "visualproof")
 WEBFONTS = os.path.join(VP, "npm", "node_modules", "visualproof", "dist", "assets", "webfonts")
 FONT_FILES = ["jost-latin-wght-normal.woff2", "source-sans-3-latin-wght-normal.woff2",
               "LICENSE-Jost.txt", "LICENSE-SourceSans3.txt"]
+KATEX = os.path.join(VP, "katex", "node_modules", "katex")  # npm install --prefix ~/vp/katex katex
 SITE_KEY = os.path.join(VP, "keys", "visualproof-site-deploy")
 KNOWN_HOSTS = os.path.join(VP, "keys", "known_hosts_github")
 LOOKS = {"light": {"style": "board", "theme": "light"}, "dark": {"style": "stars", "theme": "dark"}}
@@ -50,8 +52,9 @@ def log(msg: str) -> None:
     print(f"{dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M:%S}Z {msg}", flush=True)
 
 
-def run(cmd: list[str], cwd: str | None = None, check: bool = True) -> subprocess.CompletedProcess:
-    r = subprocess.run(cmd, cwd=cwd, env=ENV, text=True, capture_output=True)
+def run(cmd: list[str], cwd: str | None = None, check: bool = True,
+        input: str | None = None) -> subprocess.CompletedProcess:
+    r = subprocess.run(cmd, cwd=cwd, env=ENV, text=True, capture_output=True, input=input)
     if check and r.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd)} exited {r.returncode}: {(r.stderr or r.stdout)[-1500:]}")
     return r
@@ -191,7 +194,7 @@ PAGE = """<!doctype html>
 <meta name="description" content="Lean 4 formalizations drawn as declaration graphs with VisualProof.">
 <link rel="icon" href="{favicon}">
 <link rel="preload" href="assets/fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>
+{math_css}<style>
 @font-face {{ font-family: "Jost"; src: url("assets/fonts/jost-latin-wght-normal.woff2") format("woff2");
   font-weight: 100 900; font-display: swap; }}
 @font-face {{ font-family: "Source Sans 3"; src: url("assets/fonts/source-sans-3-latin-wght-normal.woff2")
@@ -267,6 +270,7 @@ h2 {{ font: 500 1.2rem/1.3 "Jost", sans-serif; letter-spacing: .09em; text-trans
 .btn.primary {{ color: #fff; border: 0; background: linear-gradient(100deg, var(--g1), var(--g2) 60%, var(--g3));
   box-shadow: 0 8px 20px -8px rgba(191, 90, 242, .6); }}
 code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; }}
+.katex {{ font-size: 1.1em; }}
 footer {{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--muted);
   font-size: .92rem; padding: 40px 4px 44px; }}
 footer a {{ color: inherit; }}
@@ -305,6 +309,49 @@ PENDING_ART = """<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGrad
 <circle cx="40" cy="70" r="7" fill="none" stroke="url(#pg)" stroke-width="1" opacity=".45"/></svg>"""
 
 
+# Math in a card's description or note: TeX between `$` signs (`\$` is a dollar sign), typeset by
+# KaTeX when the page is written. The page then needs KaTeX's stylesheet and fonts, but no script.
+MATH = re.compile(r"(?<!\\)\$(.+?)(?<!\\)\$")
+KATEX_JS = r"""
+const katex = require(process.argv[1]);
+const out = JSON.parse(require("fs").readFileSync(0, "utf8")).map(tex => {
+  try { return katex.renderToString(tex, { throwOnError: true }); }
+  catch (err) { console.error(`${tex}: ${err.message}`); return katex.renderToString(tex, { throwOnError: false }); }
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def typeset(config: dict) -> dict[str, str]:
+    """KaTeX's HTML for each piece of TeX in the cards. Without KaTeX, none: the cards show the TeX."""
+    tex = sorted({m.group(1) for p in config["projects"] for field in ("description", "note")
+                  for m in MATH.finditer(p.get(field, ""))})
+    if not tex:
+        return {}
+    if not os.path.isdir(KATEX):
+        log(f"KaTeX is not installed in {KATEX}: math is shown as TeX")
+        return {}
+    try:
+        r = run(["node", "-e", KATEX_JS, KATEX], input=json.dumps(tex))
+    except RuntimeError as err:
+        log(f"KaTeX failed, math is shown as TeX: {err}")
+        return {}
+    for line in r.stderr.splitlines():
+        log(f"KaTeX: {line}")
+    return dict(zip(tex, json.loads(r.stdout)))
+
+
+def rich(text: str, math: dict[str, str]) -> str:
+    """A card's text as HTML: the prose escaped, the TeX as KaTeX typeset it (or as written)."""
+    parts, pos = [], 0
+    for m in MATH.finditer(text):
+        parts.append(html.escape(text[pos:m.start()].replace("\\$", "$")))
+        parts.append(math.get(m.group(1)) or html.escape(m.group(0)))
+        pos = m.end()
+    parts.append(html.escape(text[pos:].replace("\\$", "$")))
+    return "".join(parts)
+
+
 def nice_date(iso: str) -> str:
     try:
         return dt.datetime.fromisoformat(iso).strftime("%-d %b %Y")
@@ -312,7 +359,7 @@ def nice_date(iso: str) -> str:
         return iso[:10]
 
 
-def card(project: dict, meta: dict) -> str:
+def card(project: dict, meta: dict, math: dict[str, str]) -> str:
     e = html.escape
     slug, title = project["slug"], project["title"]
     repo_url = f"https://github.com/{project['repo']}"
@@ -334,9 +381,9 @@ def card(project: dict, meta: dict) -> str:
         full = meta["highlight"]
         parts.append(f'<p class="lit">Lit: what <code title="{e(full)}">{e(full.split(".")[-1])}</code>'
                      " rests on</p>")
-    parts.append(f'<p class="desc">{e(project["description"])}</p>')
+    parts.append(f'<p class="desc">{rich(project["description"], math)}</p>')
     if project.get("note"):
-        parts.append(f'<p class="lit">{e(project["note"])}</p>')
+        parts.append(f'<p class="lit">{rich(project["note"], math)}</p>')
     if meta:
         commit = f"<code>{e(meta['sha'][:7])}</code>"
         if project["public"]:
@@ -357,13 +404,14 @@ def card(project: dict, meta: dict) -> str:
     return "\n".join(parts)
 
 
-def page(config: dict, metas: dict) -> str:
+def page(config: dict, metas: dict, math: dict[str, str]) -> str:
     site = config["site"]
     built = sum(1 for p in config["projects"] if metas.get(p["slug"]))
     total = len(config["projects"])
-    cards = "\n".join(card(p, metas.get(p["slug"], {})) for p in config["projects"])
+    cards = "\n".join(card(p, metas.get(p["slug"], {}), math) for p in config["projects"])
     home = site["home"]
-    return PAGE.format(title=html.escape(site["title"]), favicon=FAVICON, cards=cards,
+    math_css = '<link rel="stylesheet" href="assets/katex/katex.min.css">\n' if math else ""
+    return PAGE.format(title=html.escape(site["title"]), favicon=FAVICON, cards=cards, math_css=math_css,
                        built=f"{built} of {total} boards built" if built < total else f"{total} boards built",
                        home=html.escape(home), home_name=html.escape(home.split("//")[-1]))
 
@@ -383,8 +431,16 @@ def render(config: dict, metas: dict, out: str, state: str = STATE, fonts: str =
     for f in FONT_FILES:
         if os.path.exists(os.path.join(fonts, f)):
             shutil.copy2(os.path.join(fonts, f), os.path.join(out, "assets", "fonts", f))
+    math = typeset(config)
+    if math:  # KaTeX's stylesheet, its fonts (WOFF2, which every current browser reads) and license
+        dist, dest = os.path.join(KATEX, "dist"), os.path.join(out, "assets", "katex")
+        os.makedirs(os.path.join(dest, "fonts"), exist_ok=True)
+        shutil.copy2(os.path.join(dist, "katex.min.css"), dest)
+        shutil.copy2(os.path.join(KATEX, "LICENSE"), os.path.join(dest, "LICENSE.txt"))
+        for font in glob.glob(os.path.join(dist, "fonts", "*.woff2")):
+            shutil.copy2(font, os.path.join(dest, "fonts"))
     with open(os.path.join(out, "index.html"), "w") as f:
-        f.write(page(config, metas))
+        f.write(page(config, metas, math))
 
 
 def publish(config: dict, metas: dict) -> None:

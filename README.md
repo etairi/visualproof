@@ -20,7 +20,9 @@ and builds every new commit in a clone of its own. Every 10 minutes a systemd ti
      and the dark "stars" style for visitors in dark mode;
    - each preview lights what the first of the project's `highlight` theorems that the build has
      rests on;
-2. writes the landing page from `projects.json`;
+2. writes the landing page from `projects.json`, typesetting the math in it with KaTeX
+   (`npm install --prefix ~/vp/katex katex` on the build host): the page carries the typeset HTML
+   and MathML, and serves KaTeX's stylesheet and fonts itself, with no script;
 3. force-pushes the whole site as a single commit to `gh-pages`, which GitHub Pages serves.
 
 `gh-pages` therefore always holds one commit, and the repository does not grow with every board.
@@ -34,7 +36,9 @@ live review that a VisualProof server offers.
    read-only deploy key.
 2. Add the project to `projects.json`:
    - `slug`: its path on the site;
-   - `title` and `description`: what the landing page shows;
+   - `title` and `description`: what the landing page shows. In the description (and the note),
+     TeX between `$` signs is math, as in `$2^{O(n)}\\operatorname{poly}(b)$` (a JSON string
+     doubles the backslash); `\\$` is a dollar sign;
    - `repo`, `public`, `branch`;
    - `highlight`: full names of theorems, in order of preference, whose trusted base the preview
      lights;
