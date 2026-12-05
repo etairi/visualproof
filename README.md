@@ -26,9 +26,11 @@ and builds every new commit in a clone of its own. Every 10 minutes a systemd ti
 3. force-pushes the whole site as a single commit to `gh-pages`, which GitHub Pages serves.
 
 `gh-pages` therefore always holds one commit, and the repository does not grow with every board.
-GitHub still records a deployment and a "pages build and deployment" run for every push;
-`.github/workflows/prune-deployments.yml` deletes the superseded ones after each Pages build, daily
-and by hand, so the repository lists only the live deployment. The boards are frozen exports: the graph, each theorem's trusted base and the sources, without the
+The repository lists one deployment per board, and one for the site. `publish.py` also writes
+`boards.json` (each board's slug, title, branch, commit and address), from which
+`.github/workflows/deployments.yml` records each board's deployment, in an environment named after
+its slug, after each Pages build, daily and by hand. It also deletes the deployments and the
+"pages build and deployment" runs that newer ones have replaced. The boards are frozen exports: the graph, each theorem's trusted base and the sources, without the
 live review that a VisualProof server offers.
 
 ## Adding a project
@@ -49,7 +51,7 @@ live review that a VisualProof server offers.
    - `roots` (optional): the libraries or modules the board reads, the same as the server's
      `--root` options; without it, the default targets;
    - `note` (optional): a sentence shown on the card.
-3. Push to `main`. The next run publishes the project.
+3. Push to `main`. The next run publishes the project, and its board gets a deployment of its own.
 
 ## Domain
 

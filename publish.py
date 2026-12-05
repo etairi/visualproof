@@ -417,7 +417,7 @@ def page(config: dict, metas: dict, math: dict[str, str]) -> str:
 
 
 def render(config: dict, metas: dict, out: str, state: str = STATE, fonts: str = WEBFONTS) -> None:
-    """Write the site (landing page, boards, previews, fonts) into `out`."""
+    """Write the site (landing page, boards, previews, fonts, boards.json) into `out`."""
     for p in config["projects"]:
         meta = metas.get(p["slug"])
         src = os.path.join(state, p["slug"])
@@ -441,6 +441,13 @@ def render(config: dict, metas: dict, out: str, state: str = STATE, fonts: str =
             shutil.copy2(font, os.path.join(dest, "fonts"))
     with open(os.path.join(out, "index.html"), "w") as f:
         f.write(page(config, metas, math))
+    # What each board shows, as the landing page gives it, for the per-board deployments that
+    # .github/workflows/deployments.yml records.
+    boards = [{"slug": p["slug"], "title": p["title"], "branch": p["branch"],
+               "commit": metas[p["slug"]]["sha"][:7], "url": f"https://{config['site']['domain']}/{p['slug']}/"}
+              for p in config["projects"] if metas.get(p["slug"])]
+    with open(os.path.join(out, "boards.json"), "w") as f:
+        json.dump(boards, f, indent=2)
 
 
 def publish(config: dict, metas: dict) -> None:
