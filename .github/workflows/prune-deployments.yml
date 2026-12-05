@@ -1,0 +1,56 @@
+name: Prune deployments
+
+# Every publish pushes gh-pages, and GitHub records a deployment and a "pages build and deployment"
+# run for it. This deletes the superseded ones: every inactive deployment (GitHub marks a deployment
+# inactive once a newer one is live, so the live one stays) and every finished run of the Pages build
+# but the newest, and of this workflow. It runs after each Pages build, daily, and by hand.
+
+on:
+  page_build:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: prune-deployments
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  deployments: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete superseded deployments and runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          failed=0
+          kept=0
+          deleted=0
+          for id in $(gh api --paginate "repos/$REPO/deployments?per_page=100" --jq '.[].id'); do
+            state=$(gh api "repos/$REPO/deployments/$id/statuses?per_page=1" --jq '.[0].state // ""')
+            if [ "$state" != inactive ]; then kept=$((kept + 1)); continue; fi
+            if gh api -X DELETE "repos/$REPO/deployments/$id" --silent; then deleted=$((deleted + 1))
+            else failed=$((failed + 1)); fi
+          done
+          echo "deployments: deleted $deleted inactive, kept $kept"
+          gh api --paginate "repos/$REPO/actions/runs?status=completed&per_page=100" \
+            --jq '.workflow_runs[] | "\(.id)\t\(.name)"' > runs.tsv
+          ids=$( { awk -F'\t' '$2 == "pages build and deployment"' runs.tsv | tail -n +2
+                   awk -F'\t' '$2 == "Prune deployments"' runs.tsv; } | cut -f1 )
+          n=0
+          for id in $ids; do
+            if gh api -X DELETE "repos/$REPO/actions/runs/$id" --silent; then n=$((n + 1))
+            else failed=$((failed + 1)); fi
+          done
+          echo "runs: deleted $n"
+          [ "$failed" -eq 0 ]

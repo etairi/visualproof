@@ -26,7 +26,9 @@ and builds every new commit in a clone of its own. Every 10 minutes a systemd ti
 3. force-pushes the whole site as a single commit to `gh-pages`, which GitHub Pages serves.
 
 `gh-pages` therefore always holds one commit, and the repository does not grow with every board.
-The boards are frozen exports: the graph, each theorem's trusted base and the sources, without the
+GitHub still records a deployment and a "pages build and deployment" run for every push;
+`.github/workflows/prune-deployments.yml` deletes the superseded ones after each Pages build, daily
+and by hand, so the repository lists only the live deployment. The boards are frozen exports: the graph, each theorem's trusted base and the sources, without the
 live review that a VisualProof server offers.
 
 ## Adding a project
