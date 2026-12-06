@@ -7,31 +7,6 @@
   },
   "projects": [
     {
-      "slug": "superlattice-svp",
-      "title": "Superlattice methods for SVP and DGS",
-      "description": "Lean 4 certificate, in progress, for the manuscript “Superlattice methods for the shortest vector problem and discrete Gaussian sampling” (Hhan, Kim, Kim, Laarhoven): the cited results it relies on, its lemmas, and Theorem 5.10 for every lattice.",
-      "repo": "etairi/superlattice-svp",
-      "public": false,
-      "branch": "formalization",
-      "deploy": "superlattice-svp",
-      "highlight": [
-        "SuperlatticeSVP.theorem_5_10_worstCase",
-        "SuperlatticeSVP.theorem_5_10_general"
-      ]
-    },
-    {
-      "slug": "geometric-gaussian-lhl",
-      "title": "Geometric Gaussian LHL",
-      "description": "Lean 4 certificates for the manuscript “Gaussian Kernel Lattices and Smoothing Bounds from Theta Integrals”, and the SIS-to-kSIS reduction of ePrint 2025/1852 with the manuscript's improved finite parameters.",
-      "repo": "etairi/geometric-gaussian-lhl",
-      "public": true,
-      "branch": "main",
-      "deploy": "geometric-gaussian-lhl",
-      "highlight": [
-        "GeometricGaussianLHL.numberField_polynomial_lhl"
-      ]
-    },
-    {
       "slug": "shortest-vector-lip",
       "title": "Lattice isomorphism in single-exponential time",
       "description": "Lean 4 certificate for the manuscript “Lattice Isomorphism in Single-Exponential Time”: Theorem 1 on the word RAM of cslib-frontier, one fixed program that decides whether two positive definite Gram matrices are isometric and outputs an isometry and generators of the automorphism group, within $2^{O(n)}\\operatorname{poly}(b)$ instructions.",
@@ -46,6 +21,31 @@
         "ShortestVectorLIP"
       ],
       "note": "Proved relative to the results the paper cites (CitedResults): five structural theorems on finite groups, namely [GK00] (two-generation of finite simple groups), Schreier’s conjecture, the Feit–Thompson theorem, [Rob24, Thm 1.2(i)] and [Col07, Thm A]. Every cited algorithm is implemented on the word RAM, and [HM16] is proved for solvable groups. The optional CFSG build (library ShortestVectorLIPWithCFSG, not shown on this board) proves all five from AxiomMath’s Lean proof of the classification of finite simple groups and states Theorem 1 with no hypothesis (compactLatticeIsomorphismTheorem_holds)."
+    },
+    {
+      "slug": "geometric-gaussian-lhl",
+      "title": "Geometric Gaussian LHL",
+      "description": "Lean 4 certificates for the manuscript “Gaussian Kernel Lattices and Smoothing Bounds from Theta Integrals”, and the SIS-to-kSIS reduction of ePrint 2025/1852 with the manuscript's improved finite parameters.",
+      "repo": "etairi/geometric-gaussian-lhl",
+      "public": true,
+      "branch": "main",
+      "deploy": "geometric-gaussian-lhl",
+      "highlight": [
+        "GeometricGaussianLHL.numberField_polynomial_lhl"
+      ]
+    },
+    {
+      "slug": "superlattice-svp",
+      "title": "Superlattice methods for SVP and DGS",
+      "description": "Lean 4 certificate, in progress, for the manuscript “Superlattice methods for the shortest vector problem and discrete Gaussian sampling” (Hhan, Kim, Kim, Laarhoven): the cited results it relies on, its lemmas, and Theorem 5.10 for every lattice.",
+      "repo": "etairi/superlattice-svp",
+      "public": false,
+      "branch": "formalization",
+      "deploy": "superlattice-svp",
+      "highlight": [
+        "SuperlatticeSVP.theorem_5_10_worstCase",
+        "SuperlatticeSVP.theorem_5_10_general"
+      ]
     }
   ]
 }
