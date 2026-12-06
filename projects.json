@@ -34,9 +34,9 @@
     {
       "slug": "shortest-vector-lip",
       "title": "Lattice isomorphism in single-exponential time",
-      "description": "Lean 4 certificate for the manuscript “Lattice Isomorphism in Single-Exponential Time via the Geometry of Shortest Vectors”: Theorem 1 on the word RAM of cslib-frontier, one fixed program that decides whether two positive definite Gram matrices are isometric and outputs an isometry and generators of the automorphism group, within $2^{O(n)}\\operatorname{poly}(b)$ instructions.",
+      "description": "Lean 4 certificate for the manuscript “Lattice Isomorphism in Single-Exponential Time”: Theorem 1 on the word RAM of cslib-frontier, one fixed program that decides whether two positive definite Gram matrices are isometric and outputs an isometry and generators of the automorphism group, within $2^{O(n)}\\operatorname{poly}(b)$ instructions.",
       "repo": "etairi/shortest-vector-lip",
-      "public": false,
+      "public": true,
       "branch": "main",
       "deploy": "shortest-vector-lip",
       "highlight": [
