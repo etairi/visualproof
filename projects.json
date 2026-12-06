@@ -20,7 +20,7 @@
       "roots": [
         "ShortestVectorLIP"
       ],
-      "note": "Proved relative to the results the paper cites (CitedResults): five structural theorems on finite groups, namely [GK00] (two-generation of finite simple groups), Schreier’s conjecture, the Feit–Thompson theorem, [Rob24, Thm 1.2(i)] and [Col07, Thm A]. Every cited algorithm is implemented on the word RAM, and [HM16] is proved for solvable groups. The optional CFSG build (library ShortestVectorLIPWithCFSG, not shown on this board) proves all five from AxiomMath’s Lean proof of the classification of finite simple groups and states Theorem 1 with no hypothesis (compactLatticeIsomorphismTheorem_holds)."
+      "_note": "Proved relative to the results the paper cites (CitedResults): five structural theorems on finite groups, namely [GK00] (two-generation of finite simple groups), Schreier’s conjecture, the Feit–Thompson theorem, [Rob24, Thm 1.2(i)] and [Col07, Thm A]. Every cited algorithm is implemented on the word RAM, and [HM16] is proved for solvable groups. The optional CFSG build (library ShortestVectorLIPWithCFSG, not shown on this board) proves all five from AxiomMath’s Lean proof of the classification of finite simple groups and states Theorem 1 with no hypothesis (compactLatticeIsomorphismTheorem_holds)."
     },
     {
       "slug": "geometric-gaussian-lhl",
